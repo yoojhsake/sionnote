@@ -168,5 +168,7 @@ $toc-size: 10pt;
 // 5) 목차: 좁은 화면에서는 접힌 상태로 시작(본문을 바로 보이게), 넓은 화면에서는 펼친 상태
 .sidebar .toc-fold > summary { list-style: none; cursor: pointer; }
 .sidebar .toc-fold > summary::-webkit-details-marker { display: none; }
+/* 테마의 .sticky > * { display: block } 규칙 때문에 사이드바 안 script 내용이 글자로 보이던 문제 수정 */
+.sidebar script { display: none !important; }
 .sidebar .toc-fold > summary .nav__title::after { content: " ▾"; font-size: 0.85em; }
 .sidebar .toc-fold:not([open]) > summary .nav__title::after { content: " ▸"; }

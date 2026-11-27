@@ -9,23 +9,23 @@ excerpt: "랩 도메인을 Purple Knight로 진단하고 서비스, 그룹, 비�
 toc: true
 ---
 
-랩 도메인을 Purple Knight로 진단하고 5개 항목을 직접 고쳐서, 79%(C-)였던 점수를 86%(C+)로 올렸습니다. 고치지 않고 남겨 둔 항목도 있는데, 그 판단 기준까지 함께 적었습니다.
+랩 도메인을 Purple Knight로 진단하고 5개 항목을 직접 고쳐서, 79%(C-)였던 점수를 86%(C+)로 올렸습니다. 고치지 않고 남겨 둔 항목도 있어서, 무엇을 먼저 어떤 방식으로 고칠지 정한 운영 관점의 기준을 따로 정리했습니다.
+
+> 근거 표기: 조회 = 이 랩에서 직접 읽은 값 · 문서 = Microsoft Learn. 개인 실습용 도메인(ad.lab.test)의 서버·계정 이름은 그대로 보이고, IP는 회색 상자로 가렸습니다.
 
 ## 요약
 
 - 랩 AD(ad.lab.test, DC 1대)를 Purple Knight Community 5.1로 진단함: 79%(C-), 노출 항목 20개
 - 서비스·그룹·비밀번호 정책·위임 설정 5개를 조치하고, SMBv1이 꺼져 있는지 확인함
 - 재진단 결과 86%(C+), 노출 항목 15개, Critical 0개
-- Exchange 권한(ACL)과 RC4·LDAP 서명은 서비스 영향 확인이 먼저라 보류함
+- Exchange 권한(ACL)과 RC4·LDAP 서명은 사용 현황 확인이 먼저라 보류함
+- 조치 순서는 심각도만으로 정하지 않음. Tier 0 영향, 변경 영향 범위, 되돌릴 수 있는지, 사용 현황을 미리 볼 수 있는지를 보고 네 갈래(바로 조치 / 확인 후 단계 적용 / 구성 과제 / 별도 승인)로 나눔
 
 | 단계 | 점수 | 노출 항목 |
 |---|---|---|
 | 첫 진단 | 79% (C-) | 20 |
 | 1차 조치 후 | 82% (C) | 17 |
 | 2차 조치 후 | 86% (C+) | 15 |
-
-
-> 근거 표기: 조회 = 이 랩에서 직접 읽은 값 · 문서 = Microsoft Learn. 개인 실습용 도메인(ad.lab.test)의 서버·계정 이름은 그대로 보이고, IP는 회색 상자로 가렸습니다.
 
 ---
 
@@ -125,9 +125,9 @@ GUI로 하려면 다음 화면을 쓰면 됩니다.
 
 조치할 때 확인해 둘 점도 있습니다.
 
-- **Print Spooler:** DC에서 스풀러를 끄면 오래된 인쇄 대기열 개체를 정리하는 기능이 함께 멈춥니다. Microsoft 문서도 이 점을 보안과 맞바꾸는 부분으로 설명합니다.
-- **Schema Admins:** 스키마를 바꿔야 할 때만 잠시 넣고, 작업이 끝나면 다시 뺍니다.
-- **MachineAccountQuota:** 0으로 바꾸면 일반 사용자는 PC를 도메인에 가입시킬 수 없습니다. 가입 업무는 권한을 위임받은 계정이 맡도록 정해 둬야 합니다.
+- **Print Spooler:** DC에서 스풀러를 끄면 오래된 인쇄 대기열 개체를 정리하는 기능(print pruning)이 함께 멈춥니다. Microsoft 문서도 이 점을 보안과 맞바꾸는 부분으로 설명하고, 오래된 대기열 개체는 주기적으로 따로 정리하라고 안내합니다(문서).
+- **Schema Admins:** 스키마를 바꿔야 할 때만 잠시 넣고, 작업이 끝나면 다시 뺍니다(문서).
+- **MachineAccountQuota:** 기본값은 10이라 인증된 사용자 누구나 PC 10대까지 도메인에 가입시킬 수 있습니다(문서). 0으로 바꾸면 일반 사용자는 가입시킬 수 없으므로, 가입 업무는 권한을 위임받은 계정이 맡도록 정해 둬야 합니다.
 
 #### 2차 조치: 특권 계정 비밀번호 정책과 위임 차단
 
@@ -151,9 +151,9 @@ Set-ADUser Administrator -AccountNotDelegated $true
 
 [![2차 조치 후 상태]({{ "/assets/images/2026/11/adsec-pk-10-fix2-after.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-pk-10-fix2-after.jpg" | relative_url }}){:target="_blank"}
 
-- FGPP는 전역 보안 그룹이나 사용자에게만 적용됩니다. 그래서 Domain Admins 그룹과 Administrator 계정에 직접 걸었습니다.
+- FGPP는 전역 보안 그룹이나 사용자에게만 적용됩니다(문서). 그래서 Domain Admins 그룹과 Administrator 계정에 직접 걸었습니다.
 - 정책을 바꿔도 기존 비밀번호가 자동으로 바뀌지는 않습니다. 보고서 안내대로 대상 계정은 새 정책에 맞게 비밀번호를 다시 설정해야 합니다.
-- 위임 차단은 GUI에서 사용자 속성 > 계정 탭 > "중요한 계정이므로 위임할 수 없음"과 같은 설정입니다.
+- 위임 차단은 GUI에서 사용자 속성 > 계정 탭 > "중요한 계정이므로 위임할 수 없음"과 같은 설정입니다. 로그온이나 권한에는 영향이 없고 Kerberos 위임에만 적용되므로, 위임이 필요한 계정이 아닌지만 확인하면 됩니다(문서).
 
 ### 5. 재진단
 
@@ -179,7 +179,7 @@ Print Spooler 항목은 "통과"가 아니라 "실행 실패"로 바뀌었습니
 ### 6. 바로 고치지 않은 것
 
 **Exchange 권한(ACL)**
-- "일반 주체가 SPN·UPN을 쓸 수 있음" 항목을 열어 보니 ACE 430개가 탐지됐고, 대부분 Exchange Trusted Subsystem·Exchange Windows Permissions 그룹에 부여된 권한이었습니다.
+- "일반 주체가 SPN·UPN을 쓸 수 있음" 항목을 열어 보니 ACE 430개가 탐지됐고, 대부분 Exchange Trusted Subsystem·Exchange Windows Permissions 그룹에 부여된 권한이었습니다(조회).
 - 랩에 Exchange 서버가 있어서, 그대로 지우면 Exchange 동작에 영향이 갈 수 있습니다.
 - 그래서 보류하고, Exchange 공식 권한 가이드를 확인한 뒤 단계적으로 줄이는 후속 과제로 남겼습니다.
 
@@ -187,10 +187,73 @@ Print Spooler 항목은 "통과"가 아니라 "실행 실패"로 바뀌었습니
 
 **RC4·DES 암호화, LDAP 서명**
 - 바로 강제하면 오래된 클라이언트나 애플리케이션의 인증이 끊길 수 있습니다.
-- 먼저 어떤 대상이 아직 RC4나 서명 없는 LDAP 바인딩을 쓰는지 감사 로그로 확인하고, 그다음 적용하는 순서로 계획했습니다.
+- 그래서 어떤 대상이 아직 RC4나 서명 없는 LDAP 바인딩을 쓰는지 먼저 확인하고, 그다음 적용하는 순서로 계획했습니다. 확인 방법은 다음과 같습니다(문서).
 
-### 7. 정리
+| 항목 | 확인 방법 |
+|---|---|
+| RC4 | DC 보안 로그의 Kerberos 이벤트 4768(TGT)·4769(서비스 티켓)에서 티켓·세션 암호화 형식을 보고 RC4를 쓰는 계정과 장치를 찾음 |
+| LDAP 서명 | Directory Service 로그의 이벤트 2887(24시간 요약)로 서명 없는 바인딩이 있는지 확인. 진단 로깅(16 LDAP Interface Events = 2)을 켜면 이벤트 2889에 클라이언트 IP와 계정이 남음 |
 
-점수를 올리는 것보다 어떤 항목을 먼저, 어떤 순서로 고칠지 정하는 일이 더 중요했습니다. 계정·그룹·정책처럼 영향 범위를 바로 확인할 수 있는 항목부터 고쳤고, 다른 서비스와 얽힌 권한이나 프로토콜 설정은 영향을 확인한 뒤 적용하는 단계로 나눴습니다.
+이 랩에서는 아직 확인 기간을 두지 않았기 때문에 강제 설정은 하지 않았습니다.
 
-같은 랩을 PingCastle로 다시 점검한 결과는 [PingCastle로 같은 랩 AD를 다시 점검하고 남은 위험 줄이기]({{ "/iam/ad-lab-pingcastle/" | relative_url }})에 정리했습니다.
+### 7. 운영 관점에서 정한 조치 기준
+
+진단 도구는 위험한 설정을 찾아 주지만, 무엇부터 어떤 방식으로 바꿀지는 운영하는 쪽이 정해야 합니다. 이번 실습에서 조치 순서를 정할 때 쓴 기준을 정리했습니다.
+
+#### 심각도와 조치 순서는 다르다
+
+Critical·High 같은 심각도는 "악용되면 얼마나 위험한가"를 나타냅니다. 실제 조치 순서는 여기에 네 가지를 더 보고 정했습니다.
+
+| 질문 | 보는 이유 |
+|---|---|
+| Tier 0에 닿는가 | DC, AD CS, AD FS, 특권 계정·그룹은 하나만 뚫려도 도메인 전체가 위험합니다. Microsoft 티어 모델도 이 자산들을 Tier 0으로 묶고, 가능한 한 작게 유지하라고 안내합니다(문서). |
+| 바꾸면 누가 영향을 받는가 | 계정 몇 개만 바뀌는 변경과, 전체 클라이언트·애플리케이션의 인증 방식이 바뀌는 변경은 준비가 다릅니다. |
+| 되돌릴 수 있는가 | 서비스 시작 유형이나 그룹 구성원처럼 바로 원복되는 설정과, AD 휴지통처럼 켜면 끌 수 없는 설정은 승인 수준이 달라야 합니다. |
+| 사용 현황을 미리 볼 수 있는가 | RC4, LDAP 서명, NTLMv1은 이벤트 로그로 사용처를 먼저 확인할 수 있습니다. 확인할 수단이 있으면 확인부터 합니다. |
+
+#### 네 갈래로 나눈 조치 방식
+
+| 분류 | 기준 | 해당 항목 |
+|---|---|---|
+| ① 바로 조치 | Tier 0 위험을 직접 줄이고, 영향 범위가 좁고, 바로 되돌릴 수 있음 | Print Spooler, Schema Admins, 특권 계정 FGPP, 관리자 위임 차단, 도메인 가입 제한 / 다음 글의 DC 고급 감사 정책 |
+| ② 확인 후 단계 적용 | 위험은 크지만 인증 방식이나 사용자 동작이 바뀌어, 어디가 끊길지 미리 확인해야 함 | RC4·DES, LDAP 서명, Exchange 권한(ACL) / 다음 글의 NTLMv1, 최소 암호 길이, AES 미지원 서비스 계정 |
+| ③ 구성 과제 | 설정 하나로 끝나지 않고 새 구성·배포가 필요함 | 다음 글의 LAPS, DC 이중화 |
+| ④ 별도 승인 | 위험도와 관계없이 되돌릴 수 없음 | 다음 글의 AD 휴지통 |
+
+① 항목은 되돌리는 방법을 먼저 정해 두고 적용했습니다.
+
+| 조치 | 되돌리는 방법 |
+|---|---|
+| Print Spooler 중지 | 시작 유형을 자동으로 바꾸고 서비스 시작 |
+| Schema Admins 비우기 | 스키마 변경 작업 때만 구성원을 넣고, 끝나면 다시 제거 |
+| 특권 계정 FGPP | PSO 적용 대상에서 빼거나 PSO 삭제 |
+| 관리자 위임 차단 | 계정 옵션 해제 |
+| 도메인 가입 제한 | ms-DS-MachineAccountQuota를 이전 값으로 복원 |
+
+② 항목은 감사 설정 → 사용처 확인 → 대상 시스템 설정 변경이나 예외 정리 → 일부 대상에 먼저 적용 → 실패 이벤트 확인 → 전체 적용 → 재진단 순서로 진행합니다. RC4, LDAP 서명, NTLMv1에 대한 Microsoft 문서도 모두 사용 현황을 먼저 감사하고, 대상을 정리한 뒤 강제하라고 안내합니다(문서).
+
+#### Critical이면 무조건 바로 고치나
+
+이번 실습의 Critical 2개(Print Spooler, 특권 계정 비밀번호 정책)는 둘 다 ①에 해당해 바로 고쳤습니다. 다만 Critical을 "지금 당장 적용하라"는 뜻으로 보지는 않았습니다.
+
+- Critical은 가장 먼저 검토하고 처리 기한을 짧게 잡는 대상입니다.
+- 바로 바꾸면 서비스가 끊길 수 있는 항목이라면, 위험을 줄이는 보완 통제(접근 범위 제한, 모니터링 강화 등)를 먼저 걸고 본 조치 일정을 잡습니다.
+- 반대로 Low라도 영향이 거의 없는 항목(도메인 가입 제한)은 같은 작업 때 함께 처리했습니다.
+- 보류한 항목은 사유, 보완 통제, 다음 확인 시점을 함께 기록합니다. 기록 없이 미뤄 둔 항목은 방치한 것과 구분되지 않기 때문입니다.
+
+### 8. 정리
+
+점수를 올리는 것보다 어떤 항목을 먼저, 어떤 방식으로 고칠지 정하는 일이 더 중요했습니다. Tier 0에 직접 닿고 바로 되돌릴 수 있는 항목은 바로 고쳤고, 다른 서비스와 얽힌 권한이나 인증 프로토콜 설정은 사용 현황을 확인한 뒤 적용하는 단계로 나눴습니다.
+
+같은 랩을 PingCastle로 다시 점검하고 이 기준을 남은 항목에 적용한 결과는 [PingCastle로 같은 랩 AD를 다시 점검하고 남은 위험 줄이기]({{ "/iam/ad-lab-pingcastle/" | relative_url }})에 정리했습니다.
+
+## 참고 문서
+
+- [Tier model for Active Directory Domain Services](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/tier-model)
+- [Identity infrastructure security assessments: Disable Print spooler service on domain controllers](https://learn.microsoft.com/en-us/defender-for-identity/security-posture-assessments/identity-infrastructure#disable-print-spooler-service-on-domain-controllers)
+- [Remove all the members from the Schema Admins group unless you are actively changing the schema](https://learn.microsoft.com/en-us/services-hub/microsoft-engage-center/health/remediation-steps-ad/remove-all-members-from-the-schema-admins-group-unless-you-are-actively-changing-the-schema)
+- [Configure fine grained password policies for AD DS](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/fine-grained-password-policies)
+- [Account security posture assessments: Ensure privileged accounts are not delegated](https://learn.microsoft.com/en-us/defender-for-identity/security-posture-assessments/accounts#ensure-privileged-accounts-are-not-delegated)
+- [Default limit to number of workstations a user can join to the domain](https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/default-workstation-numbers-join-domain)
+- [Detect and remediate RC4 usage in Kerberos](https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos)
+- [Configure LDAP signing by using Group Policy for AD DS](https://learn.microsoft.com/en-us/windows-server/identity/manage-ldap-signing-group-policy)

@@ -19,6 +19,7 @@ toc: true
 - 4가지를 조치함: LAN Manager 인증 수준, DC 고급 감사 정책, 도메인 최소 암호 길이, AD 휴지통
 - 재진단 위험도 25/100 (Stale Object 30 → 15, Privileged Accounts 10 → 0, Anomalies 45 → 25)
 - LAPS, AES 미지원 서비스 계정, Hardened Paths, DC 1대·서브넷 항목은 남김
+- 남은 25점은 Anomalies(LAPS 15 + Hardened Paths 5 + DC 1대 5)에서 나옴. 더 낮추려면 구성 과제인 LAPS가 필요해서, 점수가 아니라 앞 글의 운영 기준으로 다음 순서를 정함
 
 | 지표 | 조치 전 | 조치 후 | 근거 |
 |---|---|---|---|
@@ -192,18 +193,42 @@ auditpol /get /category:*
 
 ### 5. 남겨 둔 항목
 
-| 항목 | 점수 | 남긴 이유 |
-|---|---|---|
-| AES 미지원 서비스 계정 14개 | +10 | 계정마다 쓰는 서비스를 확인해야 합니다. 앞 글의 RC4·DES 항목과 같이 Kerberos 암호화 사용 현황을 먼저 보고 바꿀 계획입니다. |
-| LAPS 미설치 | +15 | 로컬 관리자 비밀번호를 관리할 클라이언트 구성과 함께 적용할 과제로 남겼습니다. |
-| Hardened Paths 변경 | +5 | 어떤 설정이 바뀌었는지 아직 원인을 확인하지 않았습니다. 확인한 뒤 따로 정리하겠습니다. |
-| DC 1대, 서브넷 미등록 | +5, +5 | 랩을 최소 구성으로 만든 데서 온 항목이라 점수와 별개로 기록만 했습니다. |
+분류는 [앞 글의 운영 기준]({{ "/iam/ad-lab-purple-knight/" | relative_url }}#7-운영-관점에서-정한-조치-기준)을 따랐습니다(① 바로 조치 / ② 확인 후 단계 적용 / ③ 구성 과제 / ④ 별도 승인).
 
-### 6. 정리
+| 항목 | 점수 | 분류 | 남긴 이유와 다음 단계 |
+|---|---|---|---|
+| AES 미지원 서비스 계정 14개 | +10 | ② | 계정마다 쓰는 서비스를 확인해야 합니다. 이벤트 4769의 티켓 암호화 형식과 계정의 msDS-SupportedEncryptionTypes 값을 보고 RC4에 기대는 서비스가 없는지 확인한 뒤 바꿉니다(문서). |
+| LAPS 미설치 | +15 | ③ | Windows LAPS는 로컬 관리자 비밀번호를 장치마다 다르게 만들어 AD에 백업하고 주기적으로 바꾸는 기능입니다. AD 준비, 비밀번호 조회 권한 설계, 클라이언트 정책 배포가 함께 필요해 구성 과제로 남겼습니다(문서). |
+| Hardened Paths 변경 | +5 | 미정 | 어떤 설정이 바뀌었는지 아직 원인을 확인하지 않았습니다. 원인을 확인한 뒤 분류하겠습니다. |
+| DC 1대, 서브넷 미등록 | +5, +5 | 랩 구성 | 랩을 최소 구성으로 만든 데서 온 항목이라 기록만 했습니다. 운영 환경이라면 DC 추가와 사이트·서브넷 정리는 ③ 구성 과제로 다룹니다. |
+
+### 6. 점수 구조로 본 다음 순서
+
+PingCastle 위험도는 네 지표 중 가장 높은 값입니다. 재진단 결과를 지표별로 나눠 보면 남은 점수는 다음과 같습니다(조회).
+
+| 지표 | 남은 점수 | 구성 |
+|---|---|---|
+| Anomalies | 25 | LAPS 15 + Hardened Paths 5 + DC 1대 5 |
+| Stale Object | 15 | AES 미지원 서비스 계정 10 + 서브넷 5 |
+| Privileged Accounts | 0 | - |
+| Trusts | 0 | - |
+
+AES 미지원 계정을 정리해서 Stale Object를 낮춰도 전체 위험도는 25에서 그대로입니다. 전체 점수를 더 낮추려면 LAPS를 넣어야 하는데, 이건 설정 하나로 끝나는 작업이 아닙니다. 점수만 보고 순서를 정하면 점수가 잘 줄어드는 쉬운 항목부터 고르거나, 점수에 바로 드러나지 않는 위험을 뒤로 미루게 됩니다. 그래서 다음 순서는 점수가 아니라 앞 글의 기준(Tier 0 영향, 변경 영향 범위, 되돌릴 수 있는지, 사용 현황 확인 수단)으로 정했습니다.
+
+이번 글에서 한 조치도 같은 기준으로 다시 나눠 봤습니다. 랩에는 영향받을 대상이 없어서 바로 적용했지만, 운영 환경이었다면 방식이 달라졌을 항목이 있습니다.
+
+| 조치 | 랩에서 한 방식 | 운영 환경이라면 |
+|---|---|---|
+| LAN Manager 인증 수준 | 바로 적용 | ② DC에서 로그온 성공 감사를 켜고 이벤트 4624로 NTLMv1을 쓰는 대상을 찾아 정리한 뒤 적용(문서) |
+| DC 고급 감사 정책 | 바로 적용 | ① 서비스 동작은 바뀌지 않으므로 바로 적용하되, 늘어나는 이벤트 양과 로그 보관 용량은 미리 확인 |
+| 최소 암호 길이 14 | 바로 적용 | ② 다음 비밀번호 변경부터 적용되므로 사용자 공지와 헬프데스크 준비 후 적용 |
+| AD 휴지통 | 바로 적용 | ④ 한 번 켜면 끌 수 없으므로 위험도와 관계없이 별도 승인 후 적용 |
+
+### 7. 정리
 
 Purple Knight와 PingCastle은 같은 AD를 봐도 짚는 항목이 달랐습니다. Purple Knight 결과로는 특권 계정 정책을 고쳤고, 이번 PingCastle 결과에서는 일반 계정에 적용되는 도메인 정책, DC 감사 정책, NTLM 설정에 점수가 붙었습니다.
 
-이번 조치 중 NTLM 제한과 암호 길이는 랩에서는 바로 적용할 수 있었지만, 운영 환경에서는 사용자와 오래된 시스템에 영향이 큰 변경입니다. 점검 도구가 알려 주는 것은 "무엇이 위험한가"까지이고, "언제 어떤 순서로 바꿀 수 있는가"는 사용 현황을 보고 정해야 한다는 점을 다시 확인했습니다.
+점검 도구가 알려 주는 것은 "무엇이 위험한가"까지이고, "언제 어떤 순서로 바꿀 수 있는가"는 운영 쪽에서 정해야 합니다. 두 도구를 거치고 남은 항목은 원인을 확인 중인 Hardened Paths와 랩 구성 항목을 빼면 모두 ②·③에 해당합니다. ① 바로 조치할 수 있는 설정은 거의 정리됐고, 이제부터는 사용 현황 확인과 구성 설계가 필요한 단계라는 뜻입니다.
 
 ## 참고 문서
 
@@ -211,3 +236,7 @@ Purple Knight와 PingCastle은 같은 AD를 봐도 짚는 항목이 달랐습니
 - [Network security: LAN Manager authentication level (Policy CSP)](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-localpoliciessecurityoptions#networksecurity_lanmanagerauthenticationlevel)
 - [Audit: Force audit policy subcategory settings (Policy CSP)](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-localpoliciessecurityoptions#audit_forceauditpolicysubcategorysettingstooverrideauditpolicycategorysettings)
 - [Enable and use Active Directory Recycle Bin](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/active-directory-recycle-bin)
+- [Audit use of NTLMv1 on a Windows Server-based domain controller](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/audit-domain-controller-ntlmv1)
+- [Detect and remediate RC4 usage in Kerberos](https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos)
+- [What is Windows LAPS?](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-overview)
+- [Get started with Windows LAPS and Windows Server Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-windows-server-active-directory)

@@ -10,10 +10,13 @@ document.addEventListener('DOMContentLoaded', function () {
     var n = img.nextElementSibling;
     if (n && n.tagName === 'EM') n.className = 'figcap';
     if (img.closest('a')) return;
+    // <picture> 안의 img를 링크로 감싸면 <source>(모바일 그림)가 무시되므로, picture 전체를 감싼다
+    var target = (img.parentNode && img.parentNode.tagName === 'PICTURE') ? img.parentNode : img;
     var a = document.createElement('a'); a.className = 'figlink';
     a.href = img.currentSrc || img.src; a.target = '_blank'; a.rel = 'noopener';
     a.title = '누르면 원본 크기로 열립니다';
-    img.parentNode.insertBefore(a, img); a.appendChild(img);
+    a.addEventListener('click', function () { a.href = img.currentSrc || img.src; });
+    target.parentNode.insertBefore(a, target); a.appendChild(target);
   });
 });
 </script>

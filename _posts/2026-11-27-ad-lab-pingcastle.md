@@ -11,8 +11,6 @@ toc: true
 
 [Purple Knight로 진단하고 고친 랩 AD]({{ "/iam/ad-lab-purple-knight/" | relative_url }})를 PingCastle로 한 번 더 점검했습니다. 다른 도구로 보니 Purple Knight 결과와는 다른 항목에 점수가 붙었고, GPO 화면에서 4개를 고쳐 위험도를 45에서 25로 낮췄습니다.
 
-> 근거 표기: 조회 = 이 랩에서 직접 읽은 값 · 문서 = Microsoft Learn. 개인 실습용 도메인(ad.lab.test)과 서버 이름(lab-out-srv)은 그대로 보이고, 가상 머신 연결 창에 보이는 호스트 PC 이름은 회색 상자로 가렸습니다.
-
 ## 요약
 
 - Purple Knight 조치를 마친 랩 AD를 PingCastle 3.5.1.33으로 진단함: 위험도 45/100
@@ -28,6 +26,8 @@ toc: true
 | Privileged Accounts | 10 | 0 | 조회 |
 | Trusts | 0 | 0 | 조회 |
 | Anomalies | 45 | 25 | 조회 |
+
+> 근거 표기: 조회 = 이 랩에서 직접 읽은 값 · 문서 = Microsoft Learn. 개인 실습용 도메인(ad.lab.test)과 서버 이름(lab-out-srv)은 그대로 보이고, 가상 머신 연결 창에 보이는 호스트 PC 이름은 회색 상자로 가렸습니다.
 
 ---
 
@@ -230,13 +230,32 @@ Purple Knight와 PingCastle은 같은 AD를 봐도 짚는 항목이 달랐습니
 
 점검 도구가 알려 주는 것은 "무엇이 위험한가"까지이고, "언제 어떤 순서로 바꿀 수 있는가"는 운영 쪽에서 정해야 합니다. 두 도구를 거치고 남은 항목은 원인을 확인 중인 Hardened Paths와 랩 구성 항목을 빼면 모두 ②·③에 해당합니다. ① 바로 조치할 수 있는 설정은 거의 정리됐고, 이제부터는 사용 현황 확인과 구성 설계가 필요한 단계라는 뜻입니다.
 
-## 참고 문서
+### 근거 자료
 
-- [System audit policy recommendations](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/audit-policy-recommendations)
-- [Network security: LAN Manager authentication level (Policy CSP)](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-localpoliciessecurityoptions#networksecurity_lanmanagerauthenticationlevel)
-- [Audit: Force audit policy subcategory settings (Policy CSP)](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-localpoliciessecurityoptions#audit_forceauditpolicysubcategorysettingstooverrideauditpolicycategorysettings)
-- [Enable and use Active Directory Recycle Bin](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/active-directory-recycle-bin)
-- [Audit use of NTLMv1 on a Windows Server-based domain controller](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/audit-domain-controller-ntlmv1)
-- [Detect and remediate RC4 usage in Kerberos](https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos)
-- [What is Windows LAPS?](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-overview)
-- [Get started with Windows LAPS and Windows Server Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-windows-server-active-directory)
+<details markdown="1">
+<summary>근거 자료 펼쳐 보기 (11건)</summary>
+
+- **조회**: 위험도와 지표별 점수(45 → 25, Stale Object 30 → 15, Privileged Accounts 10 → 0, Anomalies 45 → 25), 항목별 점수
+    - 출처: lab-out-srv (PingCastle 3.5.1.33 보고서 ad_hc_ad.lab.test.html)
+- **조회**: PingCastle 4.1.2.0 실행 시 CET 오류
+    - 출처: lab-out-srv (실행 화면)
+- **조회**: DC에 실제 적용된 감사 하위 범주 설정
+    - 출처: lab-out-srv (auditpol /get /category:*)
+- **문서**: DC 감사 하위 범주 기준·강화 권고
+    - 출처: [System audit policy recommendations](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/audit-policy-recommendations)
+- **문서**: LAN Manager 인증 수준 값의 의미
+    - 출처: [Network security: LAN Manager authentication level](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-localpoliciessecurityoptions#networksecurity_lanmanagerauthenticationlevel)
+- **문서**: 하위 범주 감사 설정 우선 적용 옵션 기본값
+    - 출처: [Audit: Force audit policy subcategory settings](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-localpoliciessecurityoptions#audit_forceauditpolicysubcategorysettingstooverrideauditpolicycategorysettings)
+- **문서**: AD 휴지통은 켜면 끌 수 없음, 관리 센터에서 켜는 방법
+    - 출처: [Enable and use Active Directory Recycle Bin](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/active-directory-recycle-bin)
+- **문서**: DC에서 NTLMv1 사용 대상 찾기(로그온 성공 감사, 이벤트 4624)
+    - 출처: [Audit use of NTLMv1 on a Windows Server-based domain controller](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/audit-domain-controller-ntlmv1)
+- **문서**: RC4 사용 확인과 AES 키가 없는 계정 처리
+    - 출처: [Detect and remediate RC4 usage in Kerberos](https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos)
+- **문서**: Windows LAPS의 역할
+    - 출처: [What is Windows LAPS?](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-overview)
+- **문서**: Windows LAPS의 AD 준비·권한·장치 정책
+    - 출처: [Get started with Windows LAPS and Windows Server Active Directory](https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-scenarios-windows-server-active-directory)
+
+</details>

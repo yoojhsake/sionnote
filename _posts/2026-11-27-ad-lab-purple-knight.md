@@ -11,8 +11,6 @@ toc: true
 
 랩 도메인을 Purple Knight로 진단하고 5개 항목을 직접 고쳐서, 79%(C-)였던 점수를 86%(C+)로 올렸습니다. 고치지 않고 남겨 둔 항목도 있어서, 무엇을 먼저 어떤 방식으로 고칠지 정한 운영 관점의 기준을 따로 정리했습니다.
 
-> 근거 표기: 조회 = 이 랩에서 직접 읽은 값 · 문서 = Microsoft Learn. 개인 실습용 도메인(ad.lab.test)의 서버·계정 이름은 그대로 보이고, IP는 회색 상자로 가렸습니다.
-
 ## 요약
 
 - 랩 AD(ad.lab.test, DC 1대)를 Purple Knight Community 5.1로 진단함: 79%(C-), 노출 항목 20개
@@ -26,6 +24,8 @@ toc: true
 | 첫 진단 | 79% (C-) | 20 |
 | 1차 조치 후 | 82% (C) | 17 |
 | 2차 조치 후 | 86% (C+) | 15 |
+
+> 근거 표기: 조회 = 이 랩에서 직접 읽은 값 · 문서 = Microsoft Learn. 개인 실습용 도메인(ad.lab.test)의 서버·계정 이름은 그대로 보이고, IP는 회색 상자로 가렸습니다.
 
 ---
 
@@ -247,13 +247,30 @@ Critical·High 같은 심각도는 "악용되면 얼마나 위험한가"를 나�
 
 같은 랩을 PingCastle로 다시 점검하고 이 기준을 남은 항목에 적용한 결과는 [PingCastle로 같은 랩 AD를 다시 점검하고 남은 위험 줄이기]({{ "/iam/ad-lab-pingcastle/" | relative_url }})에 정리했습니다.
 
-## 참고 문서
+### 근거 자료
 
-- [Tier model for Active Directory Domain Services](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/tier-model)
-- [Identity infrastructure security assessments: Disable Print spooler service on domain controllers](https://learn.microsoft.com/en-us/defender-for-identity/security-posture-assessments/identity-infrastructure#disable-print-spooler-service-on-domain-controllers)
-- [Remove all the members from the Schema Admins group unless you are actively changing the schema](https://learn.microsoft.com/en-us/services-hub/microsoft-engage-center/health/remediation-steps-ad/remove-all-members-from-the-schema-admins-group-unless-you-are-actively-changing-the-schema)
-- [Configure fine grained password policies for AD DS](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/fine-grained-password-policies)
-- [Account security posture assessments: Ensure privileged accounts are not delegated](https://learn.microsoft.com/en-us/defender-for-identity/security-posture-assessments/accounts#ensure-privileged-accounts-are-not-delegated)
-- [Default limit to number of workstations a user can join to the domain](https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/default-workstation-numbers-join-domain)
-- [Detect and remediate RC4 usage in Kerberos](https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos)
-- [Configure LDAP signing by using Group Policy for AD DS](https://learn.microsoft.com/en-us/windows-server/identity/manage-ldap-signing-group-policy)
+<details markdown="1">
+<summary>근거 자료 펼쳐 보기 (10건)</summary>
+
+- **조회**: 진단 점수와 노출 항목 수(79%·20개 → 82%·17개 → 86%·15개), Critical 0개, Exchange 관련 ACE 430개
+    - 출처: lab-out-srv (Purple Knight Community 5.1 보고서)
+- **조회**: 조치 전후 Print Spooler 상태, SMBv1, Schema Admins 구성원, MachineAccountQuota, FGPP 적용, 위임 차단
+    - 출처: lab-out-srv (PowerShell)
+- **문서**: Tier 0 자산 범위와 Tier 0을 작게 유지하라는 원칙
+    - 출처: [Tier model for Active Directory Domain Services](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/tier-model)
+- **문서**: DC Print Spooler 비활성화 권고와 print pruning 맞바꿈
+    - 출처: [Identity infrastructure security assessments](https://learn.microsoft.com/en-us/defender-for-identity/security-posture-assessments/identity-infrastructure#disable-print-spooler-service-on-domain-controllers)
+- **문서**: Schema Admins는 스키마 변경 때만 구성원을 둠
+    - 출처: [Remove all the members from the Schema Admins group](https://learn.microsoft.com/en-us/services-hub/microsoft-engage-center/health/remediation-steps-ad/remove-all-members-from-the-schema-admins-group-unless-you-are-actively-changing-the-schema)
+- **문서**: FGPP는 전역 보안 그룹과 사용자에게만 적용
+    - 출처: [Configure fine grained password policies for AD DS](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/adac/fine-grained-password-policies)
+- **문서**: 위임 차단은 로그온·권한에 영향 없이 Kerberos 위임에만 적용
+    - 출처: [Account security posture assessments](https://learn.microsoft.com/en-us/defender-for-identity/security-posture-assessments/accounts#ensure-privileged-accounts-are-not-delegated)
+- **문서**: MachineAccountQuota 기본값 10
+    - 출처: [Default limit to number of workstations a user can join to the domain](https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/default-workstation-numbers-join-domain)
+- **문서**: RC4 사용 현황 확인(이벤트 4768·4769)과 감사 → 정리 → 비활성화 순서
+    - 출처: [Detect and remediate RC4 usage in Kerberos](https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos)
+- **문서**: 서명 없는 LDAP 바인딩 확인(이벤트 2887·2889)과 클라이언트 정리 후 강제
+    - 출처: [Configure LDAP signing by using Group Policy for AD DS](https://learn.microsoft.com/en-us/windows-server/identity/manage-ldap-signing-group-policy)
+
+</details>

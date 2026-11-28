@@ -5,33 +5,33 @@ categories: [iam]
 phase: AD 보안 실습
 seq: 3
 tags: [IAM, Active Directory, AD 보안, Purple Knight, PingCastle, Kerberos, AD CS]
-excerpt: "두 점검 도구는 짚는 곳이 달라 함께 써야 한다. 최근 이슈 3건(RC4 비활성화, BadSuccessor, Certighost)을 랩에서 직접 테스트해 해당 여부와 운영에서 할 일을 정리했다"
+excerpt: "내 랩에 점검 도구 두 개를 돌려 보니 짚는 곳이 달라 함께 쓰기로 했다. 최근 AD 보안 이슈 3건(RC4 비활성화, BadSuccessor, Certighost)은 랩에서 직접 테스트해 해당 여부와 운영 적용 방법을 정리했다"
 toc: true
 ---
 
-점검 도구 두 개를 같은 랩에 돌려 보니 짚는 곳이 달랐습니다. 최근 나온 AD 보안 이슈 3건은 문서만 읽지 않고, 이 랩에 해당하는지 직접 테스트했습니다.
+제 랩에 점검 도구 두 개를 돌려 보니 짚는 곳이 달랐습니다. 최근 나온 AD 보안 이슈 3건도 문서만 읽고 넘기지 않고, 제 랩에 해당하는지 직접 테스트했습니다.
 
 ## 요약
 
-- 두 도구는 함께 씀. 처음 상태 파악은 Purple Knight, 조치 후 남은 위험 추적은 PingCastle
-- RC4 비활성화: 도구가 꼽은 후보는 14개였지만, 실제 서비스 티켓 1,263건은 전부 AES였음. 업데이트 전에 실제 사용처(4769)부터 확인함
-- BadSuccessor: 이 랩은 해당 없음(스키마 88). 대신 공격 출발점이 되는 넓은 OU 권한 1건을 찾음
-- Certighost: 이 랩엔 CA가 없음. 컴퓨터 계정 할당량이 10이면 일반 사용자가 계정을 만들었고, 0이면 막힘. 본 조치는 CA 패치
+- 두 도구는 함께 씁니다. 처음 상태는 Purple Knight로, 조치 후 남은 위험은 PingCastle로 봅니다.
+- RC4 비활성화: 도구가 꼽은 후보는 14개였지만, 서비스 티켓 1,263건을 직접 집계해 보니 전부 AES였습니다. 업데이트 전에는 후보 목록보다 실제 사용 기록(4769)을 먼저 봅니다.
+- BadSuccessor: 제 랩은 해당이 없었습니다(스키마 88). 대신 공격 출발점이 될 수 있는 넓은 OU 권한 1건을 찾았습니다.
+- Certighost: 제 랩엔 CA가 없습니다. 컴퓨터 계정 할당량을 0으로 바꾸니 일반 사용자의 생성 시도는 막혔지만, 원인이 CA에 있어 본 조치는 CA 패치입니다.
 
-> 근거 표기: 조회 = 랩에서 직접 확인 · 문서 = Microsoft 문서와 취약점 발표·분석 자료 · 추정 = 근거를 바탕으로 한 판단. 실습 도메인(ad.lab.test)의 이름은 그대로 두고, 클라이언트 IP는 가렸습니다.
+> 근거 표기: 조회 = 제 랩에서 직접 확인 · 문서 = Microsoft 문서와 취약점 발표·분석 자료 · 추정 = 근거를 바탕으로 한 제 판단. 실습 도메인(ad.lab.test) 이름은 그대로 두고, 클라이언트 IP는 가렸습니다.
 
 ---
 
 ## 전체 기록
 
-### 1. 두 도구는 나눠서 쓴다
+### 1. 두 도구는 나눠서 씁니다
 
-같은 랩을 Purple Knight로 진단·조치한 뒤 PingCastle로 다시 봤습니다(앞 두 글). 결과를 놓고 보면 쓰임새가 갈립니다.
+제 랩을 Purple Knight로 진단·조치한 뒤 PingCastle로 다시 점검했습니다(앞 두 글). 두 결과를 놓고 보니 쓰임새가 달랐습니다.
 
-- **Purple Knight:** 처음 맡은 도메인을 볼 때. 항목마다 심각도와 조치 안내가 있고, 권한·위임(ACL)을 자세히 열어 볼 수 있습니다.
-- **PingCastle:** 조치한 뒤 남은 위험을 볼 때. 남은 점수가 어디서 오는지 바로 보이고, 명령 한 줄로 다시 돌릴 수 있습니다.
+- 처음 맡은 도메인은 Purple Knight로 봅니다. 항목마다 심각도와 조치 안내가 있고, 권한·위임(ACL)을 자세히 열어 볼 수 있습니다.
+- 조치한 뒤에는 PingCastle로 다시 봅니다. 남은 점수가 어디서 오는지 바로 보이고, 명령 한 줄로 다시 돌릴 수 있습니다.
 
-한 도구만 믿으면 놓치는 게 생깁니다. 비밀번호 정책은 Purple Knight를 보고 특권 계정만 고쳤는데, PingCastle이 일반 계정 정책(7자)을 다시 짚었습니다(조회).
+한 도구만 믿으면 놓치는 게 생깁니다. 저는 Purple Knight 결과를 보고 특권 계정 비밀번호 정책만 고쳤는데, PingCastle이 일반 계정 정책(7자)을 다시 짚었습니다(조회).
 
 <picture><source media="(max-width: 640px)" srcset="{{ "/assets/images/2026/11/adsec-tt-d2-howto-m.png" | relative_url }}"><img src="{{ "/assets/images/2026/11/adsec-tt-d2-howto.png" | relative_url }}" alt="두 도구를 함께 쓰는 순서: 같은 시점 실행, 같은 원인 묶기, 네 갈래 분류, 재진단, 보류 기록" loading="lazy"></picture>
 
@@ -45,7 +45,7 @@ toc: true
 [![PingCastle 재진단 후 남은 Anomalies]({{ "/assets/images/2026/11/adsec-pc-19-pc-anomalies-after.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-pc-19-pc-anomalies-after.jpg" | relative_url }}){:target="_blank"}
 
 - Purple Knight는 꺼 둔 서비스를 "통과"가 아니라 "실행 실패"로 표시해서, 실제 상태는 따로 조회했습니다.
-- PingCastle이 요구한 감사 정책 13개는 Microsoft 권고와 달라서, 비교 후 8곳을 고쳤습니다.
+- PingCastle이 요구한 감사 정책 13개는 Microsoft 권고와 달라서, 둘을 비교해 8곳을 고쳐 다시 적용했습니다.
 - 분류 기준(① 바로 조치 ~ ④ 별도 승인)은 [앞 글]({{ "/iam/ad-lab-purple-knight/" | relative_url }}#7-운영-관점에서-정한-조치-기준)에 정리했습니다.
 
 </details>
@@ -56,16 +56,16 @@ toc: true
 
 <picture><source media="(max-width: 640px)" srcset="{{ "/assets/images/2026/11/adsec-tt-d4-rc4-m.png" | relative_url }}"><img src="{{ "/assets/images/2026/11/adsec-tt-d4-rc4.png" | relative_url }}" alt="RC4 단계적 비활성화 일정과 랩 DC 확인 값" loading="lazy"></picture>
 
-**랩 결과(조회)**
-- DC는 2022년 3월 업데이트 상태라 아직 적용 전입니다. 감사 이벤트(201~209)도 0건입니다.
+**제 랩에서 확인한 것(조회)**
+- 제 DC는 2022년 3월 업데이트 상태라 이 변경이 아직 적용되지 않았습니다. 감사 이벤트(201~209)도 0건이었습니다.
 - PingCastle은 AES 문제 후보로 사용자 11개, 컴퓨터 3개를 꼽았습니다.
-- 3.5일 치 서비스 티켓(4769) 1,263건은 전부 AES256(0x12)이었습니다.
+- 3.5일 치 서비스 티켓(4769) 1,263건을 집계해 보니 전부 AES256(0x12)이었습니다.
 
 [![4769 티켓 암호화 형식 집계: 1,263건 모두 0x12]({{ "/assets/images/2026/11/adsec-tt-04-4769-enc-summary.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-tt-04-4769-enc-summary.jpg" | relative_url }}){:target="_blank"}
 
-**운영에서 할 일**
-- 업데이트 전에 DC마다 4769를 집계해 0x17(RC4)이 나온 서비스부터 정리합니다. 도구가 준 후보 목록보다 이쪽이 먼저입니다.
-- 도메인을 만들기 전부터 쓰던 계정(이 랩의 Administrator 등)은 AES 키가 없을 수 있어, 비밀번호를 다시 설정합니다(문서).
+**운영에서는 이렇게 하겠습니다**
+- 업데이트 전에 DC마다 4769를 집계해, 0x17(RC4)이 나온 서비스부터 정리하겠습니다. 도구가 준 후보 목록은 그다음입니다.
+- 도메인을 만들기 전부터 쓰던 계정(제 랩의 Administrator 등)은 AES 키가 없을 수 있어 비밀번호를 다시 설정하겠습니다(문서).
 
 <details markdown="1">
 <summary>집계 스크립트</summary>
@@ -122,7 +122,7 @@ PingCastle 보고서의 규칙 설명(2026년 RC4 변경을 직접 언급)과 �
 
 [![PingCastle이 표시한 사용자 목록]({{ "/assets/images/2026/11/adsec-tt-07-pc-aes-users.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-tt-07-pc-aes-users.jpg" | relative_url }}){:target="_blank"}
 
-사용자 11개는 Administrator, Exchange 모니터링 사서함(HealthMailbox) 9개, popuser입니다. Administrator는 비밀번호 변경 시각이 계정 생성보다 앞서서(조회), 도메인을 만들기 전 비밀번호를 그대로 쓰고 있다고 봤습니다(추정). AES 키는 비밀번호를 설정할 때 만들어집니다(문서).
+사용자 11개는 Administrator, Exchange 모니터링 사서함(HealthMailbox) 9개, popuser입니다. Administrator는 비밀번호 변경 시각이 계정 생성 시각보다 앞섭니다(조회). 도메인을 만들 때 서버의 로컬 관리자 비밀번호를 그대로 이어받았고, 그 뒤로 바꾸지 않았기 때문입니다. AES 키는 비밀번호를 설정할 때 만들어지므로(문서), 이 계정은 비밀번호를 한 번 다시 설정해야 합니다.
 
 SPN이 있는 개체의 암호화 형식 값(컴퓨터 3개는 28 = RC4+AES):
 
@@ -136,21 +136,21 @@ Get-ADObject -LDAPFilter '(servicePrincipalName=*)' -Properties 'msDS-SupportedE
 
 </details>
 
-### 3. BadSuccessor: 이 랩은 해당 없음, 대신 넓은 OU 권한 1건 발견
+### 3. BadSuccessor: 해당 없음, 대신 넓은 OU 권한 1건
 
-Windows Server 2025의 새 계정 유형(dMSA)을 이용해, OU 하나에 개체를 만들 수 있는 권한만으로 Domain Admins 같은 계정의 권한을 가져가는 기법입니다. 2025년 8월 패치됐지만, 대상 개체를 이미 장악한 경우는 남습니다(문서).
+Windows Server 2025의 새 계정 유형(dMSA)을 이용해, OU 하나에 개체를 만들 수 있는 권한만으로 Domain Admins 같은 계정의 권한을 가져가는 기법입니다. 2025년 8월 패치됐지만, 공격자가 대상 개체를 이미 장악한 경우는 패치 뒤에도 막히지 않습니다(문서).
 
 <picture><source media="(max-width: 640px)" srcset="{{ "/assets/images/2026/11/adsec-tt-d5-badsuccessor-m.png" | relative_url }}"><img src="{{ "/assets/images/2026/11/adsec-tt-d5-badsuccessor.png" | relative_url }}" alt="BadSuccessor 경로와 랩에서 찾은 권한" loading="lazy"></picture>
 
-**랩 결과(조회)**
-- 스키마 버전 88, dMSA 클래스 0건입니다. dMSA는 2025 DC(스키마 91)가 있어야 쓰므로 해당 없습니다(문서).
-- 공격 출발점인 OU 생성 권한을 뒤져 보니, 어떤 개체든 만들 수 있는 권한이 1건 있었습니다. Exchange의 Organization Management 그룹입니다.
+**제 랩에서 확인한 것(조회)**
+- 제 랩은 스키마 버전 88이고 dMSA 클래스가 0건이었습니다. dMSA는 2025 DC(스키마 91)가 있어야 쓸 수 있어 해당이 없습니다(문서).
+- 공격 출발점인 OU 생성 권한도 찾아봤습니다. 어떤 개체든 만들 수 있는 권한이 1건 있었고, Exchange의 Organization Management 그룹이었습니다.
 
 [![ADUC 보안 탭: Organization Management의 모든 권한]({{ "/assets/images/2026/11/adsec-tt-12-ou-security-gui.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-tt-12-ou-security-gui.jpg" | relative_url }}){:target="_blank"}
 
-**운영에서 할 일**
-- 2025 DC를 들이기 전에 OU 생성 권한 보유자를 뽑아 업무에 필요한 범위인지 봅니다.
-- Exchange 관리 그룹처럼 넓은 권한을 가진 그룹은 Tier 0처럼 다룹니다(추정).
+**운영에서는 이렇게 하겠습니다**
+- 2025 DC를 들이기 전에 OU 생성 권한을 가진 주체를 뽑아, 업무에 필요한 범위인지 확인하겠습니다.
+- Exchange 관리 그룹처럼 권한이 넓은 그룹은 Tier 0에 준해 관리하겠습니다.
 
 <details markdown="1">
 <summary>권한 점검 스크립트</summary>
@@ -200,27 +200,38 @@ Get-ADOrganizationalUnit -Filter * | ForEach-Object {
 
 [![OU 하위 개체 생성 권한 집계]({{ "/assets/images/2026/11/adsec-tt-10-ou-createchild.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-tt-10-ou-createchild.jpg" | relative_url }}){:target="_blank"}
 
-그중 개체 유형 제한이 없는 권한만 고른 결과(위 점검 스크립트)입니다. ADUC에서는 보기 > 고급 기능을 켜고 OU 속성 > 보안 탭에서 같은 권한이 보입니다.
+그중 개체 유형 제한이 없는 권한만 고른 결과(위 점검 스크립트)입니다. ADUC에서 보기 > 고급 기능을 켜고 OU 속성 > 보안 탭을 열면 같은 권한을 볼 수 있습니다.
 
 [![모든 개체를 만들 수 있는 OU 권한]({{ "/assets/images/2026/11/adsec-tt-11-ou-anyclass.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-tt-11-ou-anyclass.jpg" | relative_url }}){:target="_blank"}
 
 </details>
 
-### 4. Certighost: 할당량 0은 막아 주지만, 답은 CA 패치
+### 4. Certighost: 할당량 0으로 막아 봤지만, 답은 CA 패치
 
-CA가 인증서를 발급하면서 요청한 쪽이 진짜 DC인지 확인하지 않아, 일반 계정으로 DC 인증서를 받아 도메인을 장악할 수 있던 문제입니다. 2026년 7월 패치됐고 Windows Server 2012~2025가 영향을 받습니다(문서). 공격에 쓸 컴퓨터 계정은 보통 할당량(MachineAccountQuota, 기본 10)으로 만듭니다.
+인증서를 발급하는 CA가, 요청에 적힌 서버가 진짜 DC인지 확인하지 않아서 생긴 문제입니다. 일반 계정으로 DC 이름이 든 인증서를 받아 DC로 인증하고, DCSync로 krbtgt 비밀까지 가져갈 수 있습니다. 2026년 7월 14일 패치됐고, Windows Server 2012~2025의 Enterprise CA가 대상입니다(문서). 공격에는 컴퓨터 계정이 하나 필요한데, 보통 할당량(MachineAccountQuota, 기본 10)으로 만듭니다.
 
-<picture><source media="(max-width: 640px)" srcset="{{ "/assets/images/2026/11/adsec-tt-d6-certighost-m.png" | relative_url }}"><img src="{{ "/assets/images/2026/11/adsec-tt-d6-certighost.png" | relative_url }}" alt="Certighost 전제 조건과 랩에서 막힌 지점" loading="lazy"></picture>
+<picture><source media="(max-width: 640px)" srcset="{{ "/assets/images/2026/11/adsec-tt-d6-certighost-m.png" | relative_url }}"><img src="{{ "/assets/images/2026/11/adsec-tt-d6-certighost.png" | relative_url }}" alt="Certighost 공격 흐름, 제 랩에서 막아 본 곳, 패치가 고치는 곳" loading="lazy"></picture>
 
-**랩 결과(조회)**
-- 이 랩엔 Enterprise CA가 없습니다.
-- 할당량이 정말 막는지 직접 해 봤습니다. 임시 일반 사용자로 컴퓨터 계정을 만들어 보니, 할당량 10에서는 만들어졌고 0에서는 거부됐습니다.
+**제 랩에서 확인한 것(조회)**
+- 제 랩엔 Enterprise CA가 없어 직접 해당하지는 않습니다.
+- 대신 공격에 필요한 컴퓨터 계정을 할당량으로 막을 수 있는지 시험했습니다. 임시 일반 사용자로 만들어 보니 할당량 10에서는 만들어졌고, 0에서는 거부됐습니다.
 
 [![만든 주체 확인과 할당량 0에서 거부된 결과]({{ "/assets/images/2026/11/adsec-tt-15-maq0-blocked.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-tt-15-maq0-blocked.jpg" | relative_url }}){:target="_blank"}
 
-**운영에서 할 일**
-- 할당량은 0으로 두고, 도메인 가입은 권한을 위임받은 계정이 맡습니다.
-- 이미 손에 쥔 컴퓨터 계정이 있으면 할당량은 소용없습니다. 모든 CA에 7월 패치를 적용하고, CA 감사 이벤트 4886·4887로 발급 기록을 봅니다(문서).
+**할당량 0만으로 부족한 이유**
+- 할당량은 공격 재료 하나를 줄일 뿐, CA가 확인을 건너뛰는 원인은 그대로입니다.
+- 이미 장악한 PC의 컴퓨터 계정을 쓰면 할당량을 거치지 않습니다(문서).
+- 컴퓨터 개체를 만들 권한을 위임받은 계정에도 할당량이 적용되지 않습니다(문서). 제 랩에도 3절의 Organization Management처럼 OU에 어떤 개체든 만들 수 있는 그룹이 있었습니다(조회).
+
+**패치가 고치는 것**
+- 패치 뒤 CA는 요청에 적힌 서버를 따라가기 전에, 그 서버가 AD에 등록된 실제 DC 컴퓨터 개체인지(DNS 이름, 서버 트러스트 계정 플래그, SID) 확인합니다(문서).
+- 원인이 CA 쪽에서 막히므로, 컴퓨터 계정을 어떤 방법으로 구했든 이 경로는 닫힙니다(추정). 그래서 본 조치는 패치입니다.
+
+**운영에서는 이렇게 하겠습니다**
+- 모든 Enterprise CA 서버에 7월 패치를 적용하겠습니다. 고친 곳이 CA 동작이라 CA 서버가 핵심입니다(문서).
+- 바로 패치할 수 없으면 CA의 chase 동작을 끄는 임시 조치가 있습니다(`certutil -setreg policy\EditFlags -EDITF_ENABLECHASECLIENTDC` 후 서비스 재시작). 정상 발급에 영향이 있을 수 있어 테스트 CA에서 먼저 확인하겠습니다(문서).
+- 할당량은 0으로 두고, 도메인 가입은 권한을 위임받은 계정이 맡게 하겠습니다. 패치와 별개로 공격 재료를 줄이는 보조 조치입니다.
+- CA 감사를 켜고 4886·4887로, Machine 템플릿에서 DC 이름이 든 인증서가 발급된 적이 있는지 확인하겠습니다(문서).
 
 <details markdown="1">
 <summary>테스트 스크립트와 과정 (캡처 3장)</summary>
@@ -236,7 +247,7 @@ Get-ADObject -SearchBase $pks -SearchScope OneLevel -Filter * | Select-Object Na
 
 [![MachineAccountQuota와 Enterprise CA 조회]({{ "/assets/images/2026/11/adsec-tt-13-maq-ca.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-tt-13-maq-ca.jpg" | relative_url }}){:target="_blank"}
 
-임시 일반 사용자(Domain Users만 소속, 비밀번호 무작위 생성)로 같은 명령을 할당량 10과 0에서 실행하고, 끝난 뒤 모두 지웠습니다.
+임시 일반 사용자(Domain Users만 소속, 비밀번호 무작위 생성)를 만들어 같은 명령을 할당량 10과 0에서 실행했고, 끝난 뒤 모두 지웠습니다.
 
 ```powershell
 # 1) 임시 일반 사용자
@@ -273,26 +284,28 @@ Remove-ADUser maq-test -Confirm:$false; Remove-Variable pw,cred
 
 [![테스트 후 정리 확인]({{ "/assets/images/2026/11/adsec-tt-16-cleanup.jpg" | relative_url }})]({{ "/assets/images/2026/11/adsec-tt-16-cleanup.jpg" | relative_url }}){:target="_blank"}
 
-처음엔 `-DNSHostName`, `-ServicePrincipalNames` 없이 실행해서 할당량과 관계없이 "A required attribute is missing" 오류가 났습니다. 두 속성을 넣어 할당량 10에서 성공하는 명령을 만든 뒤, 같은 명령을 0에서 다시 돌렸습니다(조회).
+처음엔 `-DNSHostName`, `-ServicePrincipalNames` 없이 실행해서 할당량과 관계없이 "A required attribute is missing" 오류가 났습니다. 그래서 두 속성을 넣어 할당량 10에서 성공하는 명령을 먼저 만들고, 같은 명령을 0에서 다시 돌렸습니다(조회).
 
 </details>
 
 ### 5. 왜 이제 와서 나오나, 그리고 AI
 
-세 이슈의 뿌리는 비슷합니다(추정).
+세 이슈를 테스트하면서 공통점을 정리해 봤습니다(추정).
 
 - 호환성 때문에 그대로 둔 기본값 (RC4, 할당량 10)
 - 기존 권한 위에 얹힌 새 기능 (dMSA)
 - 오래 써 온 동작의 뒤늦은 결함 (Certighost, 2012~2025)
-- 찾는 쪽이 빨라짐. Microsoft는 AI로 2026년 5~9월에만 Windows 취약점 140건을 보고했습니다(문서).
+- 빨라진 발견 속도 (AI)
+
+Microsoft는 AI를 활용해 2026년 5~9월에만 Windows 취약점 140건을 보고했습니다(문서).
 
 <picture><source media="(max-width: 640px)" srcset="{{ "/assets/images/2026/11/adsec-tt-d7-ai-m.png" | relative_url }}"><img src="{{ "/assets/images/2026/11/adsec-tt-d7-ai.png" | relative_url }}" alt="AI로 늘어난 발견과 운영 병목, 쓰는 곳과 쓰지 않는 곳" loading="lazy"></picture>
 
-발견이 빨라질수록 운영 쪽 숙제는 패치를 검증하고 적용하는 속도입니다. 저는 AI를 공지·연구 글 정리와 조회용 스크립트 초안까지만 쓰고, 운영 로그나 계정 정보는 넣지 않습니다. 결과는 원문과 랩에서 다시 확인합니다.
+발견이 빨라질수록 운영하는 입장에서는 패치를 검증하고 적용하는 속도가 숙제가 됩니다. 저는 AI를 공지·연구 글 정리와 조회용 스크립트 초안까지만 쓰고, 운영 로그나 계정 정보는 넣지 않습니다. 결과는 원문과 랩에서 다시 확인합니다.
 
 ### 6. 정리
 
-도구는 위험 목록을 주고, 새 이슈는 그 목록의 우선순위를 바꿉니다. 그래서 이슈가 나오면 문서만 읽지 않고 랩에서 "우리 환경에 해당하나"부터 확인합니다.
+도구는 위험 목록을 주고, 새 이슈는 그 목록의 우선순위를 바꿉니다. 그래서 저는 이슈가 나오면 문서만 읽지 않고, 랩에서 "우리 환경에 해당하나"부터 확인합니다.
 
 관련 글: [Purple Knight로 랩 AD 진단·조치]({{ "/iam/ad-lab-purple-knight/" | relative_url }}) · [PingCastle로 재점검]({{ "/iam/ad-lab-pingcastle/" | relative_url }})
 
@@ -322,10 +335,10 @@ Remove-ADUser maq-test -Confirm:$false; Remove-Variable pw,cred
     - 출처: [Delegated Managed Service Accounts FAQ](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/delegated-managed-service-accounts/delegated-managed-service-accounts-faq)
 - **문서**: BadSuccessor 동작, CVE-2025-53779 패치, 패치 후 남는 경로와 권고
     - 출처: [BadSuccessor Is Dead: Analyzing the BadSuccessor Patch (Akamai)](https://www.akamai.com/blog/security-research/2025/aug/badsuccessor-is-dead-analyzing-badsuccessor-patch)
-- **문서**: Certighost(CVE-2026-54121) 동작, 패치 일자, 영향 버전, 전제 조건, 탐지 이벤트
+- **문서**: Certighost(CVE-2026-54121) 동작, 패치 일자, 영향 버전, 전제 조건, 패치가 추가한 DC 확인, 임시 조치(EDITF_ENABLECHASECLIENTDC), 탐지 이벤트
     - 출처: [CSA Research Note: Certighost](https://labs.cloudsecurityalliance.org/research/csa-research-note-certighost-adcs-domain-controller-imperson/)
     - 출처: [Certighost exploit lets low-privileged users impersonate domain controllers (The Hacker News)](https://thehackernews.com/2026/07/certighost-exploit-lets-low-privileged.html)
-- **문서**: MachineAccountQuota 기본값 10
+- **문서**: MachineAccountQuota 기본값 10, 생성 권한을 위임받은 사용자는 이 제한을 받지 않음
     - 출처: [Default limit to number of workstations a user can join to the domain](https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/default-workstation-numbers-join-domain)
 - **문서**: MDASH 발표와 Windows 취약점 16건
     - 출처: [Microsoft's agentic security system found four critical Windows RCE flaws (Help Net Security)](https://www.helpnetsecurity.com/2026/05/13/microsoft-mdash-agentic-ai-security-system/)

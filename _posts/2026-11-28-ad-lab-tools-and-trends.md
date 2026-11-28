@@ -31,6 +31,8 @@ toc: true
 - 처음 맡은 도메인은 Purple Knight로 봅니다. 항목마다 심각도와 조치 안내가 있고, 권한·위임(ACL)을 자세히 열어 볼 수 있습니다.
 - 조치한 뒤에는 PingCastle로 다시 봅니다. 남은 점수가 어디서 오는지 바로 보이고, 명령 한 줄로 다시 돌릴 수 있습니다.
 
+점수 방향도 반대입니다. Purple Knight는 높을수록, PingCastle은 낮을수록 좋습니다. 계산 방식은 앞 두 글의 "점수 읽는 법"에 정리했습니다.
+
 한 도구만 믿으면 놓치는 게 생깁니다. 저는 Purple Knight 결과를 보고 특권 계정 비밀번호 정책만 고쳤는데, PingCastle이 일반 계정 정책(7자)을 다시 짚었습니다(조회).
 
 <picture><source media="(max-width: 640px)" srcset="{{ "/assets/images/2026/11/adsec-tt-d2-howto-m.png" | relative_url }}"><img src="{{ "/assets/images/2026/11/adsec-tt-d2-howto.png" | relative_url }}" alt="두 도구를 함께 쓰는 순서: 같은 시점 실행, 같은 원인 묶기, 네 갈래 분류, 재진단, 보류 기록" loading="lazy"></picture>
@@ -290,7 +292,7 @@ Remove-ADUser maq-test -Confirm:$false; Remove-Variable pw,cred
 
 ### 5. 왜 이제 와서 나오나, 그리고 AI
 
-세 이슈를 테스트하면서 공통점을 정리해 봤습니다(추정).
+세 이슈를 테스트하면서 공통점을 정리했습니다(추정).
 
 - 호환성 때문에 그대로 둔 기본값 (RC4, 할당량 10)
 - 기존 권한 위에 얹힌 새 기능 (dMSA)
